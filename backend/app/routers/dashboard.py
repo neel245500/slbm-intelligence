@@ -112,14 +112,37 @@ async def get_dashboard_overview(
             "created_at": a.created_at.isoformat()
         })
 
-    # 7. Chart analytics trends
-    volume_trends = [
-        {"day": "Mon", "series_b_volume": 125000, "series_a_volume": 45000, "average_yield": 4.6},
-        {"day": "Tue", "series_b_volume": 160000, "series_a_volume": 52000, "average_yield": 4.8},
-        {"day": "Wed", "series_b_volume": 195000, "series_a_volume": 61000, "average_yield": 5.1},
-        {"day": "Thu", "series_b_volume": 240000, "series_a_volume": 78000, "average_yield": 5.4},
-        {"day": "Fri", "series_b_volume": 280000, "series_a_volume": 85000, "average_yield": 5.2},
-    ]
+    # 7. Chart analytics trends (computed from real live NSE SLBM snapshots)
+    subq = select(func.max(SlbmMarketSnapshot.id).label("max_id")).group_by(SlbmMarketSnapshot.contract_id).subquery()
+    snap_res = await db.execute(
+        select(
+            SlbmContract.symbol,
+            SlbmContract.contract_series,
+            func.sum(SlbmMarketSnapshot.volume).label("vol"),
+            func.avg(SlbmMarketSnapshot.annualised_yield).label("avg_yield")
+        )
+        .join(SlbmMarketSnapshot, SlbmContract.contract_id == SlbmMarketSnapshot.contract_id)
+        .join(subq, SlbmMarketSnapshot.id == subq.c.max_id)
+        .group_by(SlbmContract.symbol, SlbmContract.contract_series)
+    )
+    symbol_stats: Dict[str, Dict[str, float]] = {}
+    for sym, series, vol, avg_y in snap_res.all():
+        if sym not in symbol_stats:
+            symbol_stats[sym] = {"day": sym, "series_b_volume": 0.0, "series_a_volume": 0.0, "average_yield": 0.0, "_cnt": 0}
+        if series == "B":
+            symbol_stats[sym]["series_b_volume"] += float(vol or 0.0)
+        else:
+            symbol_stats[sym]["series_a_volume"] += float(vol or 0.0)
+        symbol_stats[sym]["average_yield"] += float(avg_y or 0.0)
+        symbol_stats[sym]["_cnt"] += 1
+
+    volume_trends = []
+    for s_data in symbol_stats.values():
+        cnt = max(1, s_data.pop("_cnt"))
+        s_data["average_yield"] = round(s_data["average_yield"] / cnt, 2)
+        volume_trends.append(s_data)
+    volume_trends.sort(key=lambda x: x["series_b_volume"] + x["series_a_volume"], reverse=True)
+    volume_trends = volume_trends[:8]
 
     return {
         "kpis": {
