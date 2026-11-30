@@ -196,6 +196,81 @@ Tests cover:
 2. Run `backend/migrations/002_supabase_rls.sql` to enable Row Level Security policies.
 3. Configure `DATABASE_URL` in `backend/.env`.
 
+---
+
+## 🚀 Deploying to Render (Free Tier or Production)
+
+This repository includes a ready-to-deploy **`render.yaml` Blueprint** that provisions:
+1. **FastAPI Web Service** (Python 3.11 runtime)
+2. **Next.js Web Service** (Node 20 runtime)
+3. **Render Managed PostgreSQL Database** (Free tier)
+
+### Option A: 1-Click Render Blueprint (Recommended)
+1. Push this repository to your GitHub account (see instructions below).
+2. Go to [dashboard.render.com](https://dashboard.render.com/) and click **New +** -> **Blueprint**.
+3. Connect your GitHub repository.
+4. Render will read `render.yaml` and automatically configure the database, backend service, and frontend service.
+5. Click **Apply** to deploy.
+
+### Option B: Manual Service Creation on Render
+#### 1. PostgreSQL Database
+- Click **New +** -> **PostgreSQL**.
+- Name: `slbm-postgres`
+- Plan: Free
+- Copy the **Internal Database URL**.
+
+#### 2. Backend Service
+- Click **New +** -> **Web Service**.
+- Connect your GitHub repo.
+- Root Directory: `backend`
+- Environment: `Python`
+- Build Command: `pip install --upgrade pip && pip install -r requirements.txt`
+- Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Environment Variables:
+  - `DATABASE_URL`: (Paste Render PostgreSQL connection string)
+  - `PORT`: `10000`
+  - `ENV`: `production`
+  - `DEBUG`: `false`
+  - `JWT_SECRET`: (Random 32-character string)
+  - `CORS_ORIGINS`: `["*"]`
+
+#### 3. Frontend Service
+- Click **New +** -> **Web Service**.
+- Connect your GitHub repo.
+- Root Directory: `frontend`
+- Environment: `Node`
+- Build Command: `npm install && npm run build`
+- Start Command: `npm start`
+- Environment Variables:
+  - `NODE_ENV`: `production`
+  - `NEXT_PUBLIC_API_URL`: `https://your-backend-service.onrender.com/api/v1`
+
+---
+
+## 🐙 Pushing to Your GitHub Repository
+
+Run these commands in your project root terminal:
+
+```bash
+# 1. Add your GitHub remote (replace USERNAME and REPO_NAME with yours)
+git remote add origin https://github.com/USERNAME/REPO_NAME.git
+
+# 2. Push to main branch
+git push -u origin main
+```
+
+---
+
+## 💼 Manual Portfolio Holdings Management
+
+In addition to bulk Excel imports, administrators can manage holdings manually:
+- **Add Stock**: Go to **Holdings** -> Click **"+ Add Stock Manually"** -> Select client, enter symbol (`RELIANCE`, `TCS`, `INFY`), total shares, lendable shares, and average buy price.
+- **Edit Shares**: Click the **Pencil** icon on any holding to adjust quantities or lending availability in real-time.
+- **Delete Stock**: Click the **Trash** icon to remove a security.
+- **Clear Demo Data**: Click **"Clear Demo Data"** to wipe out sample clients and start with a completely empty, production-ready ledger while keeping live NSE market data intact.
+- **Automatic Matching**: Every manual addition, update, or deletion automatically triggers the **Opportunity Matcher** and **Price Movement Surveillance Engine**.
+
+
 ### Frontend Deployment (Vercel)
 Deploy `frontend/` as a Next.js application on Vercel:
 - Set Environment Variable: `NEXT_PUBLIC_API_URL=https://your-api-domain.com/api/v1`
