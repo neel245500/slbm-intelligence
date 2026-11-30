@@ -58,7 +58,7 @@ class HoldingHistory(Base):
     __tablename__ = "holding_history"
 
     id = Column(String(64), primary_key=True, default=lambda: str(uuid.uuid4()))
-    upload_id = Column(String(64), ForeignKey("portfolio_uploads.id", ondelete="CASCADE"), nullable=False, index=True)
+    upload_id = Column(String(64), ForeignKey("portfolio_uploads.id", ondelete="CASCADE"), nullable=True, index=True)
     client_id = Column(String(64), ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True)
     symbol = Column(String(50), nullable=False)
     isin = Column(String(20), nullable=True)

@@ -187,6 +187,9 @@ async def create_or_update_manual_holding(
     holding = h_res.scalars().first()
 
     now = datetime.now(timezone.utc)
+    prev_q = holding.quantity if holding else 0.0
+    prev_avail = holding.available_quantity if holding else 0.0
+
     if holding:
         holding.quantity = payload.quantity
         holding.available_quantity = payload.available_quantity
@@ -206,16 +209,6 @@ async def create_or_update_manual_holding(
         )
         db.add(holding)
 
-    hist = HoldingHistory(
-        client_id=client.id,
-        symbol=sym,
-        isin=isin,
-        quantity=payload.quantity,
-        available_quantity=payload.available_quantity,
-        average_purchase_price=payload.average_purchase_price or 0.0,
-        snapshot_date=now
-    )
-    db.add(hist)
     await db.commit()
     await db.refresh(holding)
 
@@ -268,6 +261,9 @@ async def update_manual_holding(
     client = c_res.scalars().first()
 
     now = datetime.now(timezone.utc)
+    prev_q = holding.quantity
+    prev_avail = holding.available_quantity
+
     if payload.quantity is not None:
         holding.quantity = payload.quantity
     if payload.available_quantity is not None:
@@ -278,16 +274,6 @@ async def update_manual_holding(
         holding.isin = payload.isin
     holding.updated_at = now
 
-    hist = HoldingHistory(
-        client_id=holding.client_id,
-        symbol=holding.symbol,
-        isin=holding.isin,
-        quantity=holding.quantity,
-        available_quantity=holding.available_quantity,
-        average_purchase_price=holding.average_purchase_price,
-        snapshot_date=now
-    )
-    db.add(hist)
     await db.commit()
     await db.refresh(holding)
 
