@@ -2,8 +2,8 @@ name: Render Keep-Alive (Anti-Sleep)
 
 on:
   schedule:
-    # Runs every 10 minutes to prevent Render Free Tier from sleeping (15-min timeout)
-    - cron: "*/10 * * * *"
+    # Runs every 5 minutes (fastest GitHub Actions cron) to prevent Render Free Tier from sleeping
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 jobs:
