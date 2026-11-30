@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TrendingUp, Lock, Mail, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { api, setToken, setCurrentUser } from "@/lib/api";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -12,6 +14,33 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+    const oauthErr = params.get("error");
+
+    if (oauthErr) {
+      setError(oauthErr);
+      window.history.replaceState({}, "", "/login");
+      return;
+    }
+
+    if (token) {
+      setLoading(true);
+      setToken(token);
+      api.getMe()
+        .then((user) => {
+          setCurrentUser(user);
+          router.push("/");
+        })
+        .catch(() => {
+          setError("Failed to load user profile after Google sign-in.");
+          setLoading(false);
+        });
+    }
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,22 +59,11 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    try {
-      setLoading(true);
-      // Simulating / initiating secure Google OAuth callback flow
-      const res = await api.googleAuth({
-        email: "institutional.director@globalfunds.com",
-        full_name: "Director of Portfolio Trading",
-      });
-      setToken(res.access_token);
-      setCurrentUser(res.user);
-      router.push("/");
-    } catch (err: any) {
-      setError(err.message || "Google authentication failed.");
-    } finally {
-      setLoading(false);
-    }
+  const handleGoogleLogin = () => {
+    setError("");
+    setLoading(true);
+    const frontendUrl = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+    window.location.href = `${API_BASE}/auth/google/login?frontend_url=${encodeURIComponent(frontendUrl)}`;
   };
 
   return (
