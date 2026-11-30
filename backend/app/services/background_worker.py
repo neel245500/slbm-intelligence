@@ -6,8 +6,8 @@ from app.services.nse_service import NseService
 from app.services.alert_engine import AlertEngine
 from app.services.opportunity_matcher import OpportunityMatcher
 from app.services.liquidity_analyzer import LiquidityAnalyzer
-from app.models.market import Security
-from sqlalchemy import select
+from app.models.market import Security, SlbmMarketSnapshot
+from sqlalchemy import select, func
 
 logger = logging.getLogger("slbm.worker")
 
@@ -26,10 +26,10 @@ class MarketDataWorker:
                     # 1. Update market cycle & check NSE feed
                     await NseService.update_market_cycle(session)
 
-                    # 2. Recalculate liquidity for eligible securities
-                    sec_res = await session.execute(select(Security.symbol).where(Security.is_slbm_eligible == True))
+                    # 2. Recalculate liquidity for actively tracked SLB securities
+                    sec_res = await session.execute(select(func.distinct(SlbmMarketSnapshot.symbol)))
                     symbols = sec_res.scalars().all()
-                    for sym in symbols[:15]: # Process batch
+                    for sym in symbols:
                         try:
                             await LiquidityAnalyzer.analyze_and_record_metric(sym, None, session)
                         except Exception as e:

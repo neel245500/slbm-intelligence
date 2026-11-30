@@ -34,7 +34,12 @@ async def get_dashboard_overview(
     active_opp_res = await db.execute(select(func.count(Opportunity.id)).where(Opportunity.status == "active"))
     active_opportunities = active_opp_res.scalar_one()
 
-    high_liq_res = await db.execute(select(func.count(LiquidityMetric.id)).where(LiquidityMetric.category == LiquidityCategory.HIGH))
+    liq_subq = select(func.max(LiquidityMetric.id).label("max_id")).group_by(LiquidityMetric.symbol).subquery()
+    high_liq_res = await db.execute(
+        select(func.count(LiquidityMetric.id))
+        .join(liq_subq, LiquidityMetric.id == liq_subq.c.max_id)
+        .where(LiquidityMetric.category == LiquidityCategory.HIGH)
+    )
     high_liquidity_stocks = high_liq_res.scalar_one()
 
     alerts_res = await db.execute(select(func.count(Alert.id)))

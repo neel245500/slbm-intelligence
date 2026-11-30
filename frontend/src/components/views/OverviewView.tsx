@@ -37,18 +37,20 @@ export function OverviewView({ onOpenCalculator, onNavigate }: { onOpenCalculato
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchDashboard();
+    fetchDashboard(false);
+    const interval = setInterval(() => fetchDashboard(true), 5000);
+    return () => clearInterval(interval);
   }, []);
 
-  const fetchDashboard = async () => {
+  const fetchDashboard = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await api.getDashboardOverview();
       setData(res);
     } catch (e) {
       console.error("Dashboard fetch error:", e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 

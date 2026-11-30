@@ -42,8 +42,8 @@ class Settings(BaseSettings):
     ]
     
     # Market Data Worker
-    MARKET_REFRESH_INTERVAL_SECONDS: int = 15
-    ALLOW_MARKET_SIMULATION_FALLBACK: bool = True
+    MARKET_REFRESH_INTERVAL_SECONDS: int = 5
+    ALLOW_MARKET_SIMULATION_FALLBACK: bool = False
     
     # Haircuts and default charges for Lending Calculator
     DEFAULT_CUSTODY_CHARGES_BPS: float = 2.0  # 2 basis points

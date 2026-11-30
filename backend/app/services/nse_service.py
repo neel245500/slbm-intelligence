@@ -4,26 +4,18 @@ from datetime import datetime, date, timedelta, timezone
 from typing import Dict, List, Optional, Any
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, desc, and_
+from sqlalchemy import select, update, desc, and_, func
 from app.config import settings
 from app.models.market import Security, SlbmContract, SlbmMarketSnapshot, UnderlyingMarketSnapshot
+from app.models.portfolio import ClientHolding
 
 logger = logging.getLogger("slbm.nse_service")
 
-# Benchmark representative securities list for NSE SLBM monitoring
-PORTFOLIO_SECURITIES = [
-    {"symbol": "COFORGE", "isin": "INE591G01017", "name": "Coforge Limited", "sector": "Information Technology"},
-    {"symbol": "INFY", "isin": "INE009A01021", "name": "Infosys Limited", "sector": "Information Technology"},
-    {"symbol": "RELIANCE", "isin": "INE002A01018", "name": "Reliance Industries Limited", "sector": "Energy & Petrochemicals"},
-    {"symbol": "TCS", "isin": "INE467B01029", "name": "Tata Consultancy Services Ltd", "sector": "Information Technology"},
-    {"symbol": "HDFCBANK", "isin": "INE040A01034", "name": "HDFC Bank Limited", "sector": "Banking & Financials"},
-    {"symbol": "ICICIBANK", "isin": "INE090A01021", "name": "ICICI Bank Limited", "sector": "Banking & Financials"},
-    {"symbol": "TATASTEEL", "isin": "INE081A01020", "name": "Tata Steel Limited", "sector": "Metals & Mining"},
-    {"symbol": "BAJFINANCE", "isin": "INE296A01024", "name": "Bajaj Finance Limited", "sector": "Non-Banking Financial"},
-    {"symbol": "LT", "isin": "INE018A01030", "name": "Larsen & Toubro Limited", "sector": "Infrastructure & Capital Goods"},
-    {"symbol": "SBIN", "isin": "INE062A01020", "name": "State Bank of India", "sector": "Banking & Financials"},
-    {"symbol": "BHARTIARTL", "isin": "INE397D01024", "name": "Bharti Airtel Limited", "sector": "Telecommunications"},
-    {"symbol": "SUNPHARMA", "isin": "INE044A01036", "name": "Sun Pharmaceutical Industries", "sector": "Healthcare & Pharmaceuticals"},
+# Default active NSE SLBM scrips to watch when no client holdings are present yet
+ACTIVE_SLB_BENCHMARK_SYMBOLS = [
+    "COFORGE", "INFY", "RELIANCE", "TCS", "HDFCBANK", "ICICIBANK",
+    "TATASTEEL", "BAJFINANCE", "LT", "SBIN", "BHARTIARTL", "SUNPHARMA",
+    "WIPRO", "AXISBANK", "KOTAKBANK"
 ]
 
 class NseService:
@@ -169,15 +161,19 @@ class NseService:
     @classmethod
     async def update_real_market_data(cls, db: AsyncSession):
         """
-        Core pipeline: Fetches REAL official NSE SLBM contracts, real cash-market LTPs,
-        computes real percentage movements from previous close, and writes to database.
+        Core pipeline:
+        1. Syncs the FULL official NSE SLBM eligible symbol list from NSE.
+        2. Fetches REAL official NSE SLBM contracts & real cash-market LTPs concurrently.
+        3. Writes latest snapshots to database.
         """
         logger.info("Starting real NSE SLBM data synchronization...")
         
         async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as http_client:
-            await cls.init_session(http_client)
+            if not cls._cookies:
+                await cls.init_session(http_client)
 
-            # Get master list of SLB securities from NSE
+            # 1. Get FULL master list of SLB eligible securities from NSE (1,144+ symbols)
+            slb_master_symbols = set()
             try:
                 suggest_resp = await http_client.get(
                     "https://www.nseindia.in/api/quote/suggest/equity/slb",
@@ -185,39 +181,72 @@ class NseService:
                     cookies=cls._cookies,
                     timeout=10.0
                 )
+                if suggest_resp.status_code in [401, 403]:
+                    await cls.init_session(http_client)
+                    suggest_resp = await http_client.get(
+                        "https://www.nseindia.in/api/quote/suggest/equity/slb",
+                        headers=cls._request_headers,
+                        cookies=cls._cookies,
+                        timeout=10.0
+                    )
                 if suggest_resp.status_code == 200:
-                    slb_master_symbols = set(suggest_resp.json())
-                else:
-                    slb_master_symbols = set([s["symbol"] for s in PORTFOLIO_SECURITIES])
-            except Exception:
-                slb_master_symbols = set([s["symbol"] for s in PORTFOLIO_SECURITIES])
+                    data = suggest_resp.json()
+                    if isinstance(data, list):
+                        slb_master_symbols = set(str(s).strip().upper() for s in data if s)
+            except Exception as e:
+                logger.warning(f"Failed to fetch NSE SLB master suggest list: {e}")
+
+            # Sync all official NSE SLB eligible symbols into Security table
+            if slb_master_symbols:
+                existing_res = await db.execute(select(Security.symbol))
+                existing_syms = set(existing_res.scalars().all())
+                missing_syms = slb_master_symbols - existing_syms
+                for m_sym in missing_syms:
+                    db.add(Security(
+                        symbol=m_sym,
+                        isin=f"NSE_SLB_{m_sym}",
+                        name=m_sym,
+                        is_slbm_eligible=True
+                    ))
+                if missing_syms:
+                    await db.flush()
+                    logger.info(f"Synced {len(missing_syms)} new official NSE SLB-eligible securities into DB.")
+
+            # 2. Build dynamic watch list: All client holdings + benchmark SLB scrips
+            held_res = await db.execute(select(func.distinct(ClientHolding.symbol)))
+            held_symbols = set(held_res.scalars().all())
+            target_symbols = sorted(list(held_symbols | set(ACTIVE_SLB_BENCHMARK_SYMBOLS)))
 
             now = datetime.now(timezone.utc)
+            sem = asyncio.Semaphore(6)
 
-            # Process our portfolio symbols + top traded securities
-            for sec_info in PORTFOLIO_SECURITIES:
-                symbol = sec_info["symbol"]
-                
-                # 1. Fetch real underlying Cash Market Quote (LTP, Prev Close, Change %)
-                und_quote = await cls.fetch_real_underlying_quote(symbol)
+            async def fetch_symbol_bundle(sym: str):
+                async with sem:
+                    und_q, slb_c = await asyncio.gather(
+                        cls.fetch_real_underlying_quote(sym),
+                        cls.fetch_real_nse_slbm_data(sym, http_client)
+                    )
+                    return sym, und_q, slb_c
 
+            results = await asyncio.gather(*(fetch_symbol_bundle(s) for s in target_symbols))
+
+            for symbol, und_quote, real_contracts in results:
                 # Ensure Security exists in DB
                 sec_res = await db.execute(select(Security).where(Security.symbol == symbol))
                 sec = sec_res.scalars().first()
                 if not sec:
                     sec = Security(
                         symbol=symbol,
-                        isin=sec_info["isin"],
-                        name=sec_info["name"],
-                        sector=sec_info["sector"],
-                        is_slbm_eligible=symbol in slb_master_symbols
+                        isin=f"NSE_SLB_{symbol}",
+                        name=symbol,
+                        is_slbm_eligible=(symbol in slb_master_symbols) if slb_master_symbols else True
                     )
                     db.add(sec)
                     await db.flush()
-                else:
-                    sec.is_slbm_eligible = symbol in slb_master_symbols
+                elif slb_master_symbols:
+                    sec.is_slbm_eligible = (symbol in slb_master_symbols)
 
-                # 2. Record real Underlying Market Snapshot
+                # Record real Underlying Market Snapshot
                 if und_quote:
                     und_snap = UnderlyingMarketSnapshot(
                         symbol=symbol,
@@ -233,11 +262,9 @@ class NseService:
                     db.add(und_snap)
                     current_underlying_ltp = und_quote["current_ltp"]
                 else:
-                    current_underlying_ltp = 1000.0
+                    current_underlying_ltp = 0.0
 
-                # 3. Fetch real official NSE SLBM contracts from NSE API
-                real_contracts = await cls.fetch_real_nse_slbm_data(symbol, http_client)
-                
+                # Record real official NSE SLBM contracts
                 if real_contracts:
                     cls._is_live_connected = True
                     for item in real_contracts:
@@ -246,7 +273,6 @@ class NseService:
                             continue
 
                         # Determine series type (Series B vs Series A)
-                        # In NSE SLBM, monthly standard contracts are Series B
                         contract_series = "B" if "Jan" in series_str or "Feb" in series_str or "Dec" in series_str else "A"
                         
                         expiry_date, settlement_date = cls.parse_series_expiry(series_str)
@@ -320,9 +346,6 @@ class NseService:
                             data_source="NSE_OFFICIAL_LIVE"
                         )
                         db.add(snap)
-
-                # Polite pause to respect NSE rate-limits
-                await asyncio.sleep(0.15)
 
             cls._last_update_time = now
             await db.commit()

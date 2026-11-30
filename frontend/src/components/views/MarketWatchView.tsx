@@ -23,18 +23,18 @@ export function MarketWatchView({ onOpenCalculator }: { onOpenCalculator: (sym?:
   const [freshness, setFreshness] = useState<any>(null);
 
   useEffect(() => {
-    fetchWatch();
+    fetchWatch(false);
     fetchFreshness();
     const interval = setInterval(() => {
-      fetchWatch();
+      fetchWatch(true);
       fetchFreshness();
-    }, 15000);
+    }, 5000);
     return () => clearInterval(interval);
   }, [seriesFilter, search]);
 
-  const fetchWatch = async () => {
+  const fetchWatch = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const data = await api.getMarketWatch({
         series: seriesFilter || undefined,
         search: search || undefined,
@@ -43,7 +43,7 @@ export function MarketWatchView({ onOpenCalculator }: { onOpenCalculator: (sym?:
     } catch (e) {
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 

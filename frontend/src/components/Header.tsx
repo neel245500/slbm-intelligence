@@ -45,7 +45,7 @@ export function Header({
 
   useEffect(() => {
     fetchFreshness();
-    const interval = setInterval(fetchFreshness, 15000);
+    const interval = setInterval(fetchFreshness, 5000);
     return () => clearInterval(interval);
   }, []);
 
