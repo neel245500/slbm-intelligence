@@ -8,8 +8,8 @@ import { api, setToken, setCurrentUser } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@slbm.terminal");
-  const [password, setPassword] = useState("Admin@123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -64,18 +64,6 @@ export default function LoginPage() {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-[#0D1322] border border-[#1E293B] py-8 px-6 shadow-2xl rounded-2xl sm:px-10 space-y-6">
-          {/* Quick Demo Credentials Pill */}
-          <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xs space-y-1">
-            <div className="flex items-center space-x-1.5 text-indigo-300 font-semibold">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Default Super Admin Credentials</span>
-            </div>
-            <p className="text-slate-400 text-[11px]">
-              Email: <b className="text-white font-mono">admin@slbm.terminal</b> | Pass:{" "}
-              <b className="text-white font-mono">Admin@123</b>
-            </p>
-          </div>
-
           {error && (
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-medium">
               {error}
