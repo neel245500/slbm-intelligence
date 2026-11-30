@@ -93,7 +93,7 @@ export function Header({
               }`}
             ></span>
           </span>
-          <span className="text-slate-400">NSE SLBM Data:</span>
+          <span className="text-slate-400">NSE SLB Data:</span>
           <span className="font-mono font-semibold text-slate-200">
             {freshness?.status || "CONNECTED"}
           </span>

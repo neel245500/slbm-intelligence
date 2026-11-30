@@ -3,7 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
 class Settings(BaseSettings):
-    APP_NAME: str = "SLBM INTELLIGENCE"
+    APP_NAME: str = "SLB INTELLIGENCE"
     APP_TAGLINE: str = "Smart Securities Lending. Intelligent Portfolio Opportunities."
     ENV: str = "development"
     DEBUG: bool = True

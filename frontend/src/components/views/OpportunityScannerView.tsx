@@ -64,7 +64,7 @@ export function OpportunityScannerView({ selectedClientId, onOpenCalculator }: P
             </span>
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Cross-referencing client free inventory against active NSE SLBM orderbooks with strict lending limits
+            Cross-referencing client free inventory against active NSE SLB orderbooks with strict lending limits
           </p>
         </div>
 

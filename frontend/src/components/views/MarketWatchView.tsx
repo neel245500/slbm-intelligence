@@ -62,7 +62,7 @@ export function MarketWatchView({ onOpenCalculator }: { onOpenCalculator: (sym?:
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            NSE SLBM Orderbook & Market Watch
+            NSE SLB Orderbook & Market Watch
             <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               Permitted Official Feed
             </span>

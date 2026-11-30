@@ -277,7 +277,7 @@ export function AlertsView({ selectedClientId }: Props) {
                   <p className="font-mono font-bold text-emerald-400">{formatNumber(alert.available_shares)}</p>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 uppercase">SLBM Lending Fee</span>
+                  <span className="text-[10px] text-slate-400 uppercase">SLB Lending Fee</span>
                   <p className="font-mono font-bold text-white">₹{alert.slbm_ltp?.toFixed(2)}</p>
                 </div>
                 <div>

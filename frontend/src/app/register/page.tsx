@@ -44,7 +44,7 @@ export default function RegisterPage() {
           <TrendingUp className="w-6 h-6 text-white" />
         </div>
         <h2 className="text-2xl font-black tracking-tight text-white">
-          SLBM <span className="text-indigo-400">INTELLIGENCE</span>
+          SLB <span className="text-indigo-400">INTELLIGENCE</span>
         </h2>
         <p className="text-xs text-slate-400">Institutional Portfolio Registration</p>
       </div>

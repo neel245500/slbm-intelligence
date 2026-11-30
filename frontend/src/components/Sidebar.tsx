@@ -50,7 +50,7 @@ export function Sidebar({ activeTab, setActiveTab, currentUser, unreadAlertsCoun
     { id: "clients", label: "Clients", icon: Users },
     { id: "upload", label: "Portfolio Upload", icon: UploadCloud },
     { id: "holdings", label: "Holdings", icon: Layers },
-    { id: "market_watch", label: "NSE SLBM Watch", icon: LineChart },
+    { id: "market_watch", label: "NSE SLB Watch", icon: LineChart },
     { id: "opportunity_scanner", label: "Opportunity Scanner", icon: Target },
     { id: "series_b", label: "Series B Scanner", icon: Zap, badge: "2-Mo" },
     { id: "liquidity", label: "Liquidity Analyzer", icon: Activity },
@@ -76,7 +76,7 @@ export function Sidebar({ activeTab, setActiveTab, currentUser, unreadAlertsCoun
           </div>
           <div>
             <h1 className="text-sm font-bold tracking-tight text-white flex items-center gap-1.5">
-              SLBM <span className="text-indigo-400 font-extrabold">INTELLIGENCE</span>
+              SLB <span className="text-indigo-400 font-extrabold">INTELLIGENCE</span>
             </h1>
             <p className="text-[10px] text-slate-400 font-medium tracking-wide">
               Securities Lending Terminal

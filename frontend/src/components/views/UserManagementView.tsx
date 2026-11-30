@@ -79,7 +79,7 @@ export function UserManagementView({ currentUser }: { currentUser: any }) {
                   </td>
 
                   <td className="px-5 py-3 text-slate-300 font-medium">
-                    {u.company_name || "SLBM Institutional"}
+                    {u.company_name || "SLB Institutional"}
                   </td>
 
                   <td className="px-5 py-3">

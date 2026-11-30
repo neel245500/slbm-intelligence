@@ -30,8 +30,8 @@ export function ReportsView({ selectedClientId }: Props) {
     },
     {
       id: "client_opportunity",
-      title: "Client-wise SLBM Opportunity Report",
-      description: "Cross-sectional matching of client holdings against active NSE SLBM contracts with yield analysis.",
+      title: "Client-wise SLB Opportunity Report",
+      description: "Cross-sectional matching of client holdings against active NSE SLB contracts with yield analysis.",
       icon: Zap,
       formats: ["excel", "pdf"],
     },
@@ -52,7 +52,7 @@ export function ReportsView({ selectedClientId }: Props) {
     {
       id: "movement",
       title: "Underlying Price Movement & Surveillance Report",
-      description: "Audit trail of 0.5%, 1.0%, and 2.0% underlying price movement triggers and SLBM snapshots.",
+      description: "Audit trail of 0.5%, 1.0%, and 2.0% underlying price movement triggers and SLB snapshots.",
       icon: ArrowUpRight,
       formats: ["pdf"],
     },

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SLBM INTELLIGENCE — Institutional Securities Lending & Opportunity Surveillance",
+  title: "SLB INTELLIGENCE — Institutional Securities Lending & Opportunity Surveillance",
   description: "Smart Securities Lending. Intelligent Portfolio Opportunities. Institutional terminal for multi-client stock portfolios, NSE SLBM surveillance, liquidity analysis and alert dispatching.",
 };
 

@@ -59,7 +59,7 @@ export function OverviewView({ onOpenCalculator, onNavigate }: { onOpenCalculato
       <div className="flex h-96 items-center justify-center">
         <div className="flex items-center space-x-3 text-slate-400">
           <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-sm font-medium">Aggregating Institutional SLBM Metrics...</span>
+          <span className="text-sm font-medium">Aggregating Institutional SLB Metrics...</span>
         </div>
       </div>
     );
@@ -73,7 +73,7 @@ export function OverviewView({ onOpenCalculator, onNavigate }: { onOpenCalculato
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            SLBM Intelligence Dashboard
+            SLB Intelligence Dashboard
             <span className="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               Live Monitoring
             </span>
@@ -125,7 +125,7 @@ export function OverviewView({ onOpenCalculator, onNavigate }: { onOpenCalculato
             <CheckCircle className="w-4 h-4 text-indigo-400" />
           </div>
           <p className="text-xl font-bold text-indigo-400 font-mono">{kpis.total_slbm_eligible_stocks}</p>
-          <p className="text-[10px] text-slate-400 mt-1">NSE SLBM Approved</p>
+          <p className="text-[10px] text-slate-400 mt-1">NSE SLB Approved</p>
         </div>
 
         {/* Active Opportunities */}
@@ -186,7 +186,7 @@ export function OverviewView({ onOpenCalculator, onNavigate }: { onOpenCalculato
                   <tr className="border-b border-[#1E293B] text-slate-400 bg-[#080C16]">
                     <th className="px-5 py-3 font-medium">Symbol</th>
                     <th className="px-5 py-3 font-medium text-right">Aggregated Shares</th>
-                    <th className="px-5 py-3 font-medium text-right">SLBM Eligibility</th>
+                    <th className="px-5 py-3 font-medium text-right">SLB Eligibility</th>
                     <th className="px-5 py-3 font-medium text-right">Action</th>
                   </tr>
                 </thead>
@@ -221,7 +221,7 @@ export function OverviewView({ onOpenCalculator, onNavigate }: { onOpenCalculato
           <div className="rounded-xl bg-[#0D1322] border border-[#1E293B] p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-semibold text-white">NSE SLBM Volume & Yield Trends</h3>
+                <h3 className="text-sm font-semibold text-white">NSE SLB Volume & Yield Trends</h3>
                 <p className="text-[11px] text-slate-400">Institutional lending volume across Series A vs Series B</p>
               </div>
               <div className="flex items-center space-x-3 text-xs">
