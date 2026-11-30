@@ -1,0 +1,22 @@
+name: Render Keep-Alive (Anti-Sleep)
+
+on:
+  schedule:
+    # Runs every 10 minutes to prevent Render Free Tier from sleeping (15-min timeout)
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-services:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Render Backend & Frontend
+        run: |
+          BACKEND_URL="${{ vars.RENDER_BACKEND_URL || 'https://slbm-intelligence-api.onrender.com' }}"
+          FRONTEND_URL="${{ vars.RENDER_FRONTEND_URL || 'https://slbm-intelligence-frontend.onrender.com' }}"
+
+          echo "Pinging Backend: $BACKEND_URL/health"
+          curl -s -o /dev/null -w "Backend HTTP Status: %{http_code}\n" --max-time 30 "$BACKEND_URL/health" || true
+
+          echo "Pinging Frontend: $FRONTEND_URL"
+          curl -s -o /dev/null -w "Frontend HTTP Status: %{http_code}\n" --max-time 30 "$FRONTEND_URL" || true
