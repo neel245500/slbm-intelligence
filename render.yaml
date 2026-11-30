@@ -10,6 +10,7 @@ services:
     rootDir: backend
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
@@ -22,9 +23,11 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: MARKET_REFRESH_INTERVAL_SECONDS
-        value: 15
+        value: 5
       - key: ALLOW_MARKET_SIMULATION_FALLBACK
         value: false
+      - key: FRONTEND_URL
+        value: https://slbm-intelligence-frontend.onrender.com
       - key: DATABASE_URL
         fromDatabase:
           name: slbm-postgres

@@ -1,5 +1,7 @@
 import asyncio
 import logging
+import os
+import httpx
 from app.database import AsyncSessionLocal
 from app.config import settings
 from app.services.nse_service import NseService
@@ -13,7 +15,29 @@ logger = logging.getLogger("slbm.worker")
 
 class MarketDataWorker:
     _task: asyncio.Task = None
+    _keep_alive_task: asyncio.Task = None
     _running: bool = False
+
+    @classmethod
+    async def keep_alive_loop(cls):
+        """
+        Automatically pings /health and the Frontend every 10 seconds inside the server
+        so Render services stay active without needing any external PC script.
+        """
+        await asyncio.sleep(5)
+        port = os.getenv("PORT", "8000")
+        backend_url = os.getenv("RENDER_EXTERNAL_URL", f"http://127.0.0.1:{port}").rstrip("/")
+        frontend_url = os.getenv("FRONTEND_URL", "").rstrip("/")
+
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            while cls._running:
+                try:
+                    await client.get(f"{backend_url}/health")
+                    if frontend_url:
+                        await client.get(frontend_url)
+                except Exception:
+                    pass
+                await asyncio.sleep(10)
 
     @classmethod
     async def run_loop(cls):
@@ -53,14 +77,17 @@ class MarketDataWorker:
     def start(cls):
         if not cls._task or cls._task.done():
             cls._task = asyncio.create_task(cls.run_loop())
+        if not cls._keep_alive_task or cls._keep_alive_task.done():
+            cls._keep_alive_task = asyncio.create_task(cls.keep_alive_loop())
 
     @classmethod
     async def stop(cls):
         cls._running = False
-        if cls._task and not cls._task.done():
-            cls._task.cancel()
-            try:
-                await cls._task
-            except asyncio.CancelledError:
-                pass
+        for t in (cls._task, cls._keep_alive_task):
+            if t and not t.done():
+                t.cancel()
+                try:
+                    await t
+                except asyncio.CancelledError:
+                    pass
         logger.info("Market data background worker stopped.")
